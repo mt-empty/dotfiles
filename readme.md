@@ -91,7 +91,7 @@ gh ssh-key add ~/.ssh/id_ed25519.pub --type signing
 | Skills | `home/dot_agents/skills/` |
 | MCP servers on hosts | `home/.chezmoidata/agents.yaml` |
 | Local model port | `home/.chezmoidata/agents.yaml` |
-| Claude Code settings | `home/dot_claude/modify_settings.json` |
+| Claude Code settings | `home/private_dot_claude/modify_private_settings.json` |
 
 pi has no built-in MCP support. In containers, MCP servers come from the project's `.mcp.json`.
 

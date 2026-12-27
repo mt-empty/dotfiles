@@ -36,7 +36,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - if: runner.os == 'Linux'
         run: shellcheck *.sh tests/run.sh home/.chezmoiscripts/*.sh
-      - run: zsh -n home/dot_zshrc && for f in home/dot_config/zsh/*.zsh; do zsh -n "$f"; done
+      - run: zsh -n home/dot_zshrc && for f in home/private_dot_config/zsh/*.zsh; do zsh -n "$f"; done
       - run: tests/run.sh $SCENARIOS
         env:
           SCENARIOS: ${{ matrix.scenarios }}
