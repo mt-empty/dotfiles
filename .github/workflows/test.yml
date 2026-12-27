@@ -1,0 +1,75 @@
+name: Test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  settings:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            scenarios: ""
+          - os: macos-latest
+            scenarios: personal_host work_host migrate_old_links
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Install what the tests need
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install -y zsh shellcheck; fi
+          sh -c "$(curl -fsSL https://get.chezmoi.io)" -- -b "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - if: runner.os == 'Linux'
+        run: shellcheck install*.sh tests/run.sh home/.chezmoiscripts/*.sh
+      - run: zsh -n home/dot_zshrc && for f in home/dot_config/zsh/*.zsh; do zsh -n "$f"; done
+      - run: tests/run.sh $SCENARIOS
+        env:
+          SCENARIOS: ${{ matrix.scenarios }}
+
+  # The real thing, packages included
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: ./install.sh --yes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Every tool runs
+        run: |
+          zsh -ic 'for t in bat btop chezmoi copilot difft dust eza fzf gh jq rg shellcheck starship tldr tmux yq zoxide; do command -v $t >/dev/null || { echo "missing: $t"; bad=1; }; done; exit ${bad:-0}'
+
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - run: |
+          docker run --rm --user vscode -v "$PWD:/dotfiles:ro" mcr.microsoft.com/devcontainers/base:trixie bash -euc '
+            cp -r /dotfiles ~/dotfiles
+            ~/dotfiles/install_devcontainer.sh
+            ~/dotfiles/install_devcontainer.sh
+            zsh -ic "git config pull.rebase"'

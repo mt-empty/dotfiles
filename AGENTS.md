@@ -1,36 +1,36 @@
-# Project Guidelines
+# Dotfiles
 
-## Scope
-- This repository manages shell/editor/tool dotfiles and bootstrap scripts for Linux and macOS.
-- Keep instructions minimal and actionable. Link to existing docs instead of duplicating them.
+Personal settings for Linux, macOS and dev containers, managed with chezmoi. Read `readme.md` for setup and daily use.
 
-## Architecture
-- Root dotfiles are source files that get symlinked into `$HOME` by `install.sh`.
-- Platform shell config lives in `zshrc.d/` and is sourced from `.zshrc` by `OSTYPE`.
-- App/tool config is primarily under `.config/`.
-- Firefox preferences template is in `.mozilla/firefox/profile/user.js` and is applied by `install_firefox.sh`.
+## Rules
 
-## Build And Test
-- There is no build pipeline and no automated test suite in this repo.
-- Primary setup command: `./install.sh`
-- Optional package installer: `./install_packages.sh` (interactive)
-- Optional Firefox profile setup: `./install_firefox.sh`
+- This repo is public. Never add names, email addresses, keys, internal addresses or employer details.
+- Keep it general purpose. Languages, databases and other project tools belong in each project.
+- `master` is live: every new dev container pulls it.
+- Never overwrite `~/.gitconfig` or `~/.ssh/config`. A work machine keeps its own settings there.
+- `install_firefox.sh` overwrites a live Firefox profile. Warn before running it.
 
-When validating changes, prefer lightweight manual checks:
-- `bash -n install.sh install_packages.sh install_firefox.sh`
-- `zsh -n .zshrc zshrc.d/ubuntu.zsh zshrc.d/macos.zsh`
+## Layout
+
+- `home/` is the chezmoi source. Everything outside it is documentation, installers and tests.
+- `home/.chezmoi.toml.tmpl` works out the kind of machine. Templates use `.container`, `.personal` and `.chezmoi.os`.
+- `home/.chezmoiignore` decides which files each kind of machine gets.
+- `home/.chezmoidata/` lists packages, MCP servers and the local model port.
+- `home/.chezmoitemplates/` holds content used in more than one place.
+- `home/.chezmoiscripts/` runs in number order on every apply, so each script must be safe to repeat.
 
 ## Conventions
-- Preserve idempotent symlink behavior in `install.sh` (`ln -sf` and `ln -snf`).
-- Keep scripts POSIX/Bash-friendly and fail-fast (`set -e`).
-- Do not silently convert interactive flows to non-interactive behavior unless requested.
-- Treat `install_firefox.sh` as potentially destructive: it overwrites profile `user.js` after backup.
-- Keep private/local machine overrides in `.zshrc.local` and avoid committing secrets.
 
-## Agent Behavior
-- Before changing install behavior, review the current user-facing flow in `readme.md`.
-- If a change affects package lists or recommendations, update `software.md` when relevant.
-- Prefer small, targeted edits over broad refactors in bootstrap scripts.
-- If proposing additional contributor guidance, link existing docs first:
-	- `readme.md`
-	- `software.md`
+- Apps such as Claude Code, VS Code and Zed write to their own settings files. Use a `modify_` template that changes only our keys, or `create_` for a file the user takes over.
+- A container can't ask questions. It counts as personal only if the host's `~/.gitconfig` has `dotfiles.personal = true`; otherwise it gets the cautious defaults.
+- `install_devcontainer.sh` must keep its name and never prompt. VS Code and the `dotfiles` feature call it.
+
+## Checks
+
+```sh
+shellcheck install*.sh tests/run.sh
+tests/run.sh               # every kind of machine, in throwaway home folders
+tests/run.sh work_host     # one of them
+```
+
+Commit subjects are Conventional Commits.
