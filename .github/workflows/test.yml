@@ -34,6 +34,9 @@ jobs:
           if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update && sudo apt-get install -y zsh shellcheck; fi
           sh -c "$(curl -fsSL https://get.chezmoi.io)" -- -b "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # GitHub's Linux image lets anyone write here, which makes Zsh print a security warning
+      - if: runner.os == 'Linux'
+        run: sudo chmod -R go-w /usr/share/zsh
       - if: runner.os == 'Linux'
         run: shellcheck *.sh tests/run.sh home/.chezmoiscripts/*.sh
       - run: zsh -n home/dot_zshrc && for f in home/private_dot_config/zsh/*.zsh; do zsh -n "$f"; done
