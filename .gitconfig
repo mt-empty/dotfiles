@@ -1,7 +1,7 @@
 [color]
 	ui = auto
 [core]
-	editor = nvim
+	editor = vim
 	autocrlf = input
 	whitespace = fix
 	pager = delta

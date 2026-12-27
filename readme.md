@@ -1,14 +1,14 @@
 # Dotfiles for Ubuntu & macOS
 
-Portable dotfiles and setup scripts for Zsh, Neovim, Vim, Git, tmux, fzf, bat, lazygit, Ghostty, and more. Supports local overrides and platform-specific configuration.
+Portable dotfiles and setup scripts for Zsh, Vim, Git, tmux, fzf, bat, Ghostty, and more. Supports local overrides and platform-specific configuration.
 
 ## Features
 - Zsh + Oh My Zsh (auto-installed)
 - Platform-specific configs (Ubuntu/macOS)
-- Neovim config (`~/.config/nvim/init.vim`) and Vim config (`~/.vimrc`)
+- Vim config (`~/.vimrc`)
 - Ghostty quake-mode toggle script with GNOME shortcut registration (Ctrl+Escape)
 - VS Code global user settings and MCP config
-- Claude and Kiro MCP configs
+- Claude MCP config
 - Private local overrides via `.zshrc.local` (git-ignored)
 - Interactive, selective package installation
 

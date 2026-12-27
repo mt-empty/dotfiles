@@ -1,3 +1,3 @@
 git_protocol: ssh
-editor: nvim
+editor: vim
 prompt: enabled

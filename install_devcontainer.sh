@@ -59,10 +59,8 @@ if [ ! -f "$HOME/.gitconfig.local" ] && [ -f /etc/host-gitconfig ]; then
 fi
 lnk "$DOTFILES_DIR/.gitconfig"   .gitconfig
 lnkd "$DOTFILES_DIR/.config/tmux" "$HOME/.config/tmux"
-lnk "$DOTFILES_DIR/.fzf.zsh"     .fzf.zsh
 mkdir -p "$HOME/.config/bat"
 lnk "$DOTFILES_DIR/.config/bat/config" "$HOME/.config/bat/config"
-lnkd "$DOTFILES_DIR/.config/nvim" "$HOME/.config/nvim"
 
 # Claude Code user settings
 mkdir -p "$HOME/.claude"
@@ -94,19 +92,17 @@ lnk "$DOTFILES_DIR/.config/vscode/keybindings.json" "$HOME/.config/Code/User/key
 # CLI tool configs
 mkdir -p "$HOME/.config/ripgrep"
 lnk "$DOTFILES_DIR/.config/ripgrep/config" "$HOME/.config/ripgrep/config"
-mkdir -p "$HOME/.config/fd"
-lnk "$DOTFILES_DIR/.config/fd/config" "$HOME/.config/fd/config"
 mkdir -p "$HOME/.config/tealdeer"
 lnk "$DOTFILES_DIR/.config/tealdeer/config.toml" "$HOME/.config/tealdeer/config.toml"
 lnk "$DOTFILES_DIR/.config/curl/config" "$HOME/.curlrc"
 
-# nvim (git core.editor in .gitconfig — install if missing)
-if ! command -v nvim &>/dev/null; then
-    echo ">>> Installing neovim..."
+# vim (git core.editor in .gitconfig — install if missing)
+if ! command -v vim &>/dev/null; then
+    echo ">>> Installing vim..."
     if command -v sudo &>/dev/null; then
-        sudo apt-get update -y && sudo apt-get install -y neovim
+        sudo apt-get update -y && sudo apt-get install -y vim
     else
-        apt-get update -y && apt-get install -y neovim
+        apt-get update -y && apt-get install -y vim
     fi
 fi
 
@@ -162,21 +158,9 @@ if ! command -v delta &>/dev/null; then
     fi
 fi
 
-# pnpm
-mkdir -p "$HOME/.config/pnpm"
-lnk "$DOTFILES_DIR/.config/pnpm/rc" "$HOME/.config/pnpm/rc"
-
-# uv (Python environment manager)
-mkdir -p "$HOME/.config/uv"
-lnk "$DOTFILES_DIR/.config/uv/uv.toml" "$HOME/.config/uv/uv.toml"
-
 # Podman rootless
 mkdir -p "$HOME/.config/containers"
 lnk "$DOTFILES_DIR/.config/containers/containers.conf" "$HOME/.config/containers/containers.conf"
-
-# Rust/Cargo
-mkdir -p "$HOME/.cargo"
-lnk "$DOTFILES_DIR/.cargo/config.toml" "$HOME/.cargo/config.toml"
 
 # Symlink zshrc.d directory
 lnkd "$DOTFILES_DIR/zshrc.d" "$HOME/zshrc.d"

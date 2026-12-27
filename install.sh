@@ -32,10 +32,8 @@ lnk "$DOTFILES_DIR/.vimrc" .vimrc
 lnk "$DOTFILES_DIR/.inputrc" .inputrc
 lnk "$DOTFILES_DIR/.gitconfig" .gitconfig
 lnkd "$DOTFILES_DIR/.config/tmux" "$HOME/.config/tmux"
-lnk "$DOTFILES_DIR/.fzf.zsh" .fzf.zsh
 mkdir -p "$HOME/.config/bat"
 lnk "$DOTFILES_DIR/.config/bat/config" "$HOME/.config/bat/config"
-lnkd "$DOTFILES_DIR/.config/nvim" "$HOME/.config/nvim"
 
 # Symlink app configs under .config/
 mkdir -p "$HOME/.config/ghostty"
@@ -51,8 +49,6 @@ lnk "$DOTFILES_DIR/.config/claude/settings.json" "$HOME/.claude/settings.json"
 # symlink into this tracked repo (that's exactly how a past commit ended up
 # with live account state baked in). Merge just the mcpServers key in
 # instead, preserving anything Claude Code itself has already written.
-# ~/.kiro/settings/mcp.json genuinely is just an MCP server list, so it's
-# still safe to symlink directly.
 if ! command -v jq &>/dev/null; then
     echo ">>> Installing jq..."
     if command -v sudo &>/dev/null; then
@@ -64,8 +60,6 @@ fi
 [ -f "$HOME/.claude.json" ] || echo '{}' > "$HOME/.claude.json"
 jq -s '.[0] * .[1]' "$HOME/.claude.json" "$DOTFILES_DIR/.config/agent/mcp.json" > "$HOME/.claude.json.tmp"
 mv "$HOME/.claude.json.tmp" "$HOME/.claude.json"
-mkdir -p "$HOME/.kiro/settings"
-lnk "$DOTFILES_DIR/.config/agent/mcp.json" "$HOME/.kiro/settings/mcp.json"
 
 # VS Code / GitHub Copilot global MCP and instructions
 VSCODE_USER_DIR="$HOME/.config/Code/User"
@@ -83,8 +77,6 @@ lnk "$DOTFILES_DIR/.config/zed/keymap.json" "$HOME/.config/zed/keymap.json"
 # CLI tool configs
 mkdir -p "$HOME/.config/ripgrep"
 lnk "$DOTFILES_DIR/.config/ripgrep/config" "$HOME/.config/ripgrep/config"
-mkdir -p "$HOME/.config/fd"
-lnk "$DOTFILES_DIR/.config/fd/config" "$HOME/.config/fd/config"
 mkdir -p "$HOME/.config/tealdeer"
 lnk "$DOTFILES_DIR/.config/tealdeer/config.toml" "$HOME/.config/tealdeer/config.toml"
 lnk "$DOTFILES_DIR/.config/curl/config" "$HOME/.curlrc"
@@ -99,21 +91,9 @@ chmod 700 "$HOME/.ssh"
 chmod 600 "$DOTFILES_DIR/.ssh/config"
 lnk "$DOTFILES_DIR/.ssh/config" "$HOME/.ssh/config"
 
-# pnpm
-mkdir -p "$HOME/.config/pnpm"
-lnk "$DOTFILES_DIR/.config/pnpm/rc" "$HOME/.config/pnpm/rc"
-
-# uv (Python environment manager)
-mkdir -p "$HOME/.config/uv"
-lnk "$DOTFILES_DIR/.config/uv/uv.toml" "$HOME/.config/uv/uv.toml"
-
 # Podman rootless
 mkdir -p "$HOME/.config/containers"
 lnk "$DOTFILES_DIR/.config/containers/containers.conf" "$HOME/.config/containers/containers.conf"
-
-# Rust/Cargo
-mkdir -p "$HOME/.cargo"
-lnk "$DOTFILES_DIR/.cargo/config.toml" "$HOME/.cargo/config.toml"
 
 # Install ghostty-quake toggle script
 mkdir -p "$HOME/.local/bin"

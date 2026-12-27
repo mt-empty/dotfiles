@@ -1,8 +1,0 @@
-gui:
-  showIcons: true
-  theme:
-    selectedLineBgColor:
-      - default
-git:
-  skipHookPrefix: wip
-  autoFetch: true

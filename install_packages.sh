@@ -3,7 +3,7 @@ set -eo pipefail
 
 
 OS="$(uname)"
-PACKAGES=(git zsh neovim fzf gh tealdeer firefox kiro inav tmux ripgrep bat eza btop zoxide fd curl wget jq tree pnpm python3 uv docker podman gpg ssh fnm difftastic rust starship delta dust)
+PACKAGES=(git zsh vim fzf gh tealdeer firefox tmux ripgrep bat eza btop zoxide fd curl wget jq tree pnpm python3 uv docker podman gpg ssh fnm difftastic rust starship delta dust)
 
 if [[ "$OS" == "Darwin" ]]; then
   MANAGER="brew"

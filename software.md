@@ -5,7 +5,7 @@
 - oh-my-zsh
   - zsh-autosuggestions (plugin)
   - zsh-syntax-highlighting (plugin)
-- neovim
+- vim
 - fzf
 - brew
 - gh
@@ -15,8 +15,6 @@
   - uBlock Origin (extension)
   - KeePassXC-Browser (extension)
   - Dark Reader (extension)
-- kiro
-- inav
 
 # Recommended/Related Tools
 - tmux
