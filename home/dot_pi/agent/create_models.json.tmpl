@@ -1,0 +1,10 @@
+{
+  "providers": {
+    "{{ .localModel.name }}": {
+      "baseUrl": "{{ includeTemplate "local-model-url" . | trim }}/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "models": []
+    }
+  }
+}

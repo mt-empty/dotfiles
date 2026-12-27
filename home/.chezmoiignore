@@ -1,0 +1,31 @@
+{{- $mac := eq .chezmoi.os "darwin" }}
+{{- if .container }}
+# Containers get the shell, Git and agents. Editor settings come from the host.
+.claude.json
+.copilot/mcp-config.json
+.config/Code/**
+.config/bat/**
+.config/containers/**
+.config/gh/**
+.config/ghostty/**
+.config/tealdeer/**
+.config/tmux/**
+.config/zed/**
+.local/bin/ghostty-quake
+.ssh/**
+{{- end }}
+{{- if $mac }}
+.config/Code/**
+.config/containers/**
+{{- else }}
+Library/**
+{{- end }}
+{{- if or $mac (not .personal) }}
+.local/bin/ghostty-quake
+{{- end }}
+{{- if not .personal }}
+.pi/**
+.copilot/providers.json
+.config/Code/User/chatLanguageModels.json
+Library/Application Support/Code/User/chatLanguageModels.json
+{{- end }}

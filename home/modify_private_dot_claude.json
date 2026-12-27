@@ -1,0 +1,5 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Claude Code keeps private state in this file, so only the servers listed in .chezmoidata are touched. */ -}}
+{{- $s := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- range $name, $server := .mcpServers }}{{ $s = $s | setValueAtPath (list "mcpServers" $name) $server }}{{ end -}}
+{{ $s | toPrettyJson -}}

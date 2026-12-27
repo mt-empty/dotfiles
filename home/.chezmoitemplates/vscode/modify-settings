@@ -1,0 +1,5 @@
+{{- /* Settings not listed in our files are left alone, including nested ones. */ -}}
+{{- $s := .chezmoi.stdin | default "{}" | fromJsonc -}}
+{{- $s = mergeOverwrite $s (includeTemplate "vscode/settings.json" . | fromJson) -}}
+{{- if .personal }}{{ $s = mergeOverwrite $s (includeTemplate "vscode/personal-settings.json" . | fromJson) }}{{ end -}}
+{{ $s | toPrettyJson "    " -}}

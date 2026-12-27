@@ -1,0 +1,17 @@
+{{ if and (eq .chezmoi.os "linux") .personal (not .container) -}}
+#!/bin/bash
+# Binds Ctrl+Escape to the Ghostty toggle script on GNOME.
+set -euo pipefail
+command -v dconf >/dev/null && [ -n "${DBUS_SESSION_BUS_ADDRESS-}" ] && [[ "${XDG_CURRENT_DESKTOP:-}" =~ [Gg][Nn][Oo][Mm][Ee] ]] || exit 0
+base=/org/gnome/settings-daemon/plugins/media-keys
+path="$base/custom-keybindings/custom-ghostty/"
+list="$(dconf read "$base/custom-keybindings")"
+case "$list" in
+    *custom-ghostty*) ;;
+    "" | "@as []" | "[]") dconf write "$base/custom-keybindings" "['$path']" ;;
+    *) dconf write "$base/custom-keybindings" "${list%]}, '$path']" ;;
+esac
+dconf write "${path}name" "'Ghostty Quake'"
+dconf write "${path}command" "'$HOME/.local/bin/ghostty-quake'"
+dconf write "${path}binding" "'<Control>Escape'"
+{{ end -}}

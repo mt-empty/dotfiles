@@ -1,0 +1,4 @@
+{{- $s := .chezmoi.stdin | default "{}" | fromJsonc -}}
+{{- range $name, $server := .mcpServers }}
+{{- $s = $s | setValueAtPath (list "servers" $name) (merge (dict "type" "stdio") $server) }}{{ end -}}
+{{ $s | toPrettyJson "    " -}}

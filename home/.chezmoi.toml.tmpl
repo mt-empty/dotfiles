@@ -1,0 +1,22 @@
+{{- /* DOTFILES_CONTAINER=1 or 0 overrides detection; the tests and install_devcontainer.sh set it. */ -}}
+{{- $flag := env "DOTFILES_CONTAINER" -}}
+{{- $container := eq $flag "1" -}}
+{{- if eq $flag "" -}}
+{{-   $container = or (stat "/.dockerenv") (stat "/run/.containerenv") (env "REMOTE_CONTAINERS") (env "CODESPACES") | not | not -}}
+{{- end -}}
+{{- $personal := false -}}
+{{- if $container -}}
+{{- /* A container can't ask, so it counts as personal only if the host's Git config says so. */ -}}
+{{-   $marker := output "sh" "-c" "git config -f /etc/host-gitconfig --get dotfiles.personal 2>/dev/null || git config --global --get dotfiles.personal 2>/dev/null || true" | trim -}}
+{{-   $personal = eq $marker "true" -}}
+{{- else -}}
+{{-   $personal = promptBoolOnce . "work" "Is this a work machine" (eq .chezmoi.os "darwin") | not -}}
+{{- end -}}
+sourceDir = {{ .chezmoi.workingTree | quote }}
+
+[data]
+    container = {{ $container }}
+{{- if not $container }}
+    work = {{ not $personal }}
+{{- end }}
+    personal = {{ $personal }}

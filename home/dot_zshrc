@@ -1,0 +1,53 @@
+# Managed by chezmoi: edit home/dot_zshrc in the dotfiles repo, not this copy.
+
+# History (dev containers set HISTFILE to a persistent volume)
+HISTSIZE=50000
+SAVEHIST=50000
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_VERIFY SHARE_HISTORY
+
+# Homebrew
+for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+  [[ -x $brew ]] && { eval "$($brew shellenv)"; break; }
+done
+unset brew
+
+[[ :$PATH: != *":$HOME/.local/bin:"* ]] && export PATH="$HOME/.local/bin:$PATH"
+export EDITOR=vim
+export RIPGREP_CONFIG_PATH="$HOME/.config/ripgrep/config"
+
+# Before Oh My Zsh, so the fzf plugin can find an fzf that mise installed
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
+
+# Oh My Zsh, loaded first so the aliases below win
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME=""
+plugins=(git)
+(( $+commands[fzf] )) && plugins+=(fzf)
+for p in zsh-autosuggestions zsh-syntax-highlighting; do
+  [[ -d "$ZSH/custom/plugins/$p" ]] && plugins+=($p)
+done
+unset p
+[[ -d "$ZSH" ]] && source "$ZSH/oh-my-zsh.sh"
+
+if (( $+commands[fzf] )); then
+  export FZF_DEFAULT_OPTS='--height 40% --reverse --border'
+  for fd in fd fdfind; do
+    if (( $+commands[$fd] )); then
+      export FZF_DEFAULT_COMMAND="$fd --type f --hidden --follow --exclude .git"
+      export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+      export FZF_ALT_C_COMMAND="$fd --type d --hidden --follow --exclude .git"
+      break
+    fi
+  done
+  unset fd
+fi
+
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+
+source "$HOME/.config/zsh/aliases.zsh"
+source "$HOME/.config/zsh/functions.zsh"
+
+# Machine-specific settings, never tracked
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+true

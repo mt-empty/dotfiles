@@ -1,0 +1,12 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Settings not listed in zed-settings.json are left alone. */ -}}
+{{- $s := .chezmoi.stdin | default "{}" | fromJsonc -}}
+{{- $s = mergeOverwrite $s (includeTemplate "zed-settings.json" . | fromJson) -}}
+{{- if .personal -}}
+{{-   $providers := dig "language_models" "openai_compatible" (dict) $s -}}
+{{-   if not (hasKey $providers .localModel.name) -}}
+{{-     $s = $s | setValueAtPath (list "language_models" "openai_compatible" .localModel.name) (dict
+          "api_url" (printf "%s/v1" (includeTemplate "local-model-url" . | trim)) "available_models" (list)) -}}
+{{-   end -}}
+{{- end -}}
+{{ $s | toPrettyJson -}}
