@@ -5,7 +5,7 @@ alias gc='git commit -m'
 alias gp='git push'
 alias gl='git pull'
 alias gpf='git push --force-with-lease'
-alias gpm='git pull origin main'
+alias gpm='git pull origin "$(git_main_branch)"' # git_main_branch comes from Oh My Zsh
 
 gcaf() {
   git diff --cached --quiet && { echo "gcaf: nothing staged to amend"; return 1; }

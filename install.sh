@@ -21,7 +21,7 @@ else
     chezmoi init --source="$dir"
     chezmoi diff --exclude=scripts
     echo
-    echo "Applying also installs the packages in home/.chezmoidata/packages.yaml."
+    echo "Applying also installs the packages in home/.chezmoidata/packages.yaml, and desktop apps if you said yes."
     read -rp "Apply these changes? [y/N] " answer
     [[ "$answer" =~ ^[Yy]$ ]] || { echo "Nothing was changed. Run 'chezmoi apply' when you're ready."; exit 0; }
 fi

@@ -5,12 +5,14 @@
 {{-   $container = or (stat "/.dockerenv") (stat "/run/.containerenv") (env "REMOTE_CONTAINERS") (env "CODESPACES") | not | not -}}
 {{- end -}}
 {{- $personal := false -}}
+{{- $desktop := false -}}
 {{- if $container -}}
 {{- /* A container can't ask, so it counts as personal only if the host's Git config says so. */ -}}
 {{-   $marker := output "sh" "-c" "git config -f /etc/host-gitconfig --get dotfiles.personal 2>/dev/null || git config --global --get dotfiles.personal 2>/dev/null || true" | trim -}}
 {{-   $personal = eq $marker "true" -}}
 {{- else -}}
 {{-   $personal = promptBoolOnce . "work" "Is this a work machine" (eq .chezmoi.os "darwin") | not -}}
+{{-   $desktop = promptBoolOnce . "desktopApps" "Install Docker, Firefox, VS Code and Zed if missing" $personal -}}
 {{- end -}}
 sourceDir = {{ .chezmoi.workingTree | quote }}
 
@@ -18,5 +20,6 @@ sourceDir = {{ .chezmoi.workingTree | quote }}
     container = {{ $container }}
 {{- if not $container }}
     work = {{ not $personal }}
+    desktopApps = {{ $desktop }}
 {{- end }}
     personal = {{ $personal }}

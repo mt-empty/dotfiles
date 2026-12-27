@@ -18,8 +18,8 @@ Retrieve the PR diff to establish scope:
 # If on a branch with a GitHub PR:
 gh pr diff
 
-# Or against main:
-git diff main...HEAD
+# Or against the default branch:
+git diff origin/HEAD...HEAD
 ```
 
 ### Step 2: Spawn parallel bug-finder agents

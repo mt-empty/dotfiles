@@ -31,13 +31,38 @@ if old_link .gitconfig .gitconfig; then
 fi
 
 for f in .zshrc .vimrc .inputrc .fzf.zsh zshrc.d .ssh/config .cargo/config.toml .local/bin/ghostty-quake \
-    .config/{tmux,nvim,bat/config,ghostty/config,zed/settings.json,zed/keymap.json,ripgrep/config,fd/config} \
+    .config/{tmux,nvim,bat/config,ghostty/config,zed/keymap.json,ripgrep/config,fd/config} \
     .config/{tealdeer/config.toml,gh/config.yml,pnpm/rc,uv/uv.toml,containers/containers.conf}; do
     drop "$f" "$f"
 done
 drop .curlrc .config/curl/config
-drop .claude/settings.json .config/claude/settings.json
 drop .kiro/settings/mcp.json .config/agent/mcp.json
-for f in settings.json keybindings.json mcp.json prompts/agent-browser.instructions.md; do
-    drop ".config/Code/User/$f" ".config/vscode/$f"
+
+# These apps saved their own changes through the link, so keep what is there and let chezmoi merge into it.
+keep() {
+    old_link "$1" "$2" || return 0
+    if [ -s "$1" ]; then
+        echo "  replacing old link ~/$1 with a copy"
+        new="$(mktemp)"; cat "$1" > "$new"; rm "$1"; mv "$new" "$1"
+    else
+        drop "$1" "$2"
+    fi
+}
+keep .claude/settings.json .config/claude/settings.json
+keep .config/zed/settings.json .config/zed/settings.json
+for code in .config/Code/User "Library/Application Support/Code/User"; do
+    keep "$code/settings.json" .config/vscode/settings.json
+    keep "$code/mcp.json" .config/vscode/mcp.json
+    for f in keybindings.json prompts/agent-browser.instructions.md; do drop "$code/$f" ".config/vscode/$f"; done
 done
+
+# The old installer bound Ctrl+Escape to a Ghostty script that is gone.
+keys=/org/gnome/settings-daemon/plugins/media-keys
+ghostty="$keys/custom-keybindings/custom-ghostty/"
+if command -v dconf >/dev/null && [[ "$(dconf read "${ghostty}command" 2>/dev/null || true)" == *ghostty-quake* ]]; then
+    echo "  removing the old Ghostty shortcut"
+    list="$(dconf read "$keys/custom-keybindings" | sed "s#'$ghostty', ##; s#, '$ghostty'##; s#'$ghostty'##")"
+    [ "$list" != "[]" ] || list="@as []"
+    dconf write "$keys/custom-keybindings" "$list"
+    dconf reset -f "$ghostty"
+fi

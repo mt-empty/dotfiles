@@ -11,9 +11,19 @@ git clone https://github.com/mt-empty/dotfiles.git ~/dotfiles
 ~/dotfiles/install.sh
 ```
 
-It asks whether this is a work machine, shows every change, and asks before making any. A Mac defaults to work. Files it replaces are saved in `~/.local/state/dotfiles-backup`. Existing `~/.gitconfig` and `~/.ssh/config` files are never replaced.
+It asks whether this is a work machine and whether to install desktop apps, shows every change, and asks before making any. A Mac defaults to work, without desktop apps. Files it replaces are saved in `~/.local/state/dotfiles-backup`. Existing `~/.gitconfig` and `~/.ssh/config` files are never replaced.
 
 Settings of your own in `~/.zshrc` get replaced, so move them to `~/.zshrc.local`, which is never touched.
+
+### What happens to existing settings
+
+| File | What happens |
+|---|---|
+| `~/.gitconfig`, `~/.ssh/config`, `gh` settings | Kept as they are |
+| VS Code, Zed and Claude Code settings, MCP servers | Merged: your other settings stay, but ours win where both set the same thing |
+| Shell, Vim, tmux, bat and other tool settings, editor shortcuts | Replaced, after a backup |
+
+Links made by the old installer are turned into real files, keeping changes the apps saved through them.
 
 On a work machine, pi, the local model and Claude Code's auto mode are not set up.
 
@@ -87,5 +97,7 @@ The local model is a provider called `local` on port 8099, with no models listed
 ## Tools
 
 Listed in `home/.chezmoidata/packages.yaml`. Changing the list installs the new ones on the next `chezmoi apply`.
+
+Desktop apps (Docker, Firefox, VS Code and Zed) are installed only if you said yes and they're missing. Podman has settings here, but isn't installed.
 
 `git diff` is plain, so agents can read it. Use `git dft` for difftastic.

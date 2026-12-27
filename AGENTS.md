@@ -13,7 +13,7 @@ Personal settings for Linux, macOS and dev containers, managed with chezmoi. Rea
 ## Layout
 
 - `home/` is the chezmoi source. Everything outside it is documentation, installers and tests.
-- `home/.chezmoi.toml.tmpl` works out the kind of machine. Templates use `.container`, `.personal` and `.chezmoi.os`.
+- `home/.chezmoi.toml.tmpl` works out the kind of machine. Templates use `.container`, `.personal`, `.desktopApps` and `.chezmoi.os`.
 - `home/.chezmoiignore` decides which files each kind of machine gets.
 - `home/.chezmoidata/` lists packages, MCP servers and the local model port.
 - `home/.chezmoitemplates/` holds content used in more than one place.

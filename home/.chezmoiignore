@@ -7,11 +7,9 @@
 .config/bat/**
 .config/containers/**
 .config/gh/**
-.config/ghostty/**
 .config/tealdeer/**
 .config/tmux/**
 .config/zed/**
-.local/bin/ghostty-quake
 .ssh/**
 {{- end }}
 {{- if $mac }}
@@ -19,9 +17,6 @@
 .config/containers/**
 {{- else }}
 Library/**
-{{- end }}
-{{- if or $mac (not .personal) }}
-.local/bin/ghostty-quake
 {{- end }}
 {{- if not .personal }}
 .pi/**

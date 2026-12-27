@@ -2,11 +2,17 @@
 # `personal` lists are skipped on work machines.
 packages:
   darwin:
-    brews: [bat, btop, chezmoi, difftastic, dust, eza, fd, fzf, gh, git, jq, mise, ripgrep, shellcheck, starship, tealdeer, tmux, yq, zoxide]
+    brews: [bat, btop, chezmoi, difftastic, dust, eza, fd, fzf, gh, git, gnupg, jq, mise, ripgrep, shellcheck, starship, tealdeer, tmux, tree, yq, zoxide]
     casks: [copilot-cli]
     personalBrews: [pi-coding-agent]
+    # Only when the desktop apps question was answered yes. Cask name, then the app it installs.
+    desktop:
+      docker-desktop: Docker
+      firefox: Firefox
+      visual-studio-code: Visual Studio Code
+      zed: Zed
   linux:
-    apt: [bc, btop, curl, fd-find, gh, git, jq, ripgrep, shellcheck, tealdeer, tmux, unzip, uuid-runtime, vim, wget, zsh]
+    apt: [bc, btop, curl, fd-find, gh, git, gnupg, jq, openssh-client, ripgrep, shellcheck, tealdeer, tmux, tree, unzip, uuid-runtime, vim, wget, zsh]
     # Release binaries, installed and checksummed by mise
     mise: [bat, copilot, difftastic, dust, eza, fzf, starship, yq, zoxide]
     personalMise: [pi]

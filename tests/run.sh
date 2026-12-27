@@ -71,7 +71,7 @@ work_host() {
     is "$(json "$code/settings.json" '."http.proxy"')" http://proxy.corp.invalid "work VS Code proxy"
     is "$(json "$code/settings.json" '."chat.tools.urls.autoApprove"')" null "URL approvals"
     grep -q CORP "$HOME"/.local/state/dotfiles-backup/*/.zshrc || fail "old .zshrc was not backed up"
-    hasnt .pi; hasnt .copilot/providers.json; hasnt "$code/chatLanguageModels.json"; hasnt .local/bin/ghostty-quake
+    hasnt .pi; hasnt .copilot/providers.json; hasnt "$code/chatLanguageModels.json"
     is "$(json .config/zed/settings.json .language_models)" null "Zed local model"
     twice "$repo/install.sh" --yes
 }
@@ -81,7 +81,7 @@ container() {
     is "$(git config --global commit.gpgsign)" "$2" "container signing"
     is "$(json .claude/settings.json .permissions.defaultMode)" auto "Claude auto mode"
     is "$(json .pi/agent/models.json .providers.local.baseUrl)" http://host.docker.internal:8099/v1 "pi local model"
-    for f in .claude.json .copilot/mcp-config.json .config/Code .config/tmux .config/zed .config/bat .ssh Library .local/bin/ghostty-quake; do hasnt "$f"; done
+    for f in .claude.json .copilot/mcp-config.json .config/Code .config/tmux .config/zed .config/bat .ssh Library; do hasnt "$f"; done
     twice "$repo/install_devcontainer.sh"
 }
 personal_container() { container 'key::ssh-ed25519 AAAATEST' true; }
@@ -91,10 +91,29 @@ unknown_container() {
     is "$(json .claude/settings.json .permissions.defaultMode)" null "auto mode without a personal marker"
     hasnt .pi
 }
+# Stands in for GNOME's settings, holding one other shortcut next to the Ghostty one
+fake_dconf() {
+    mkdir -p "$tmp/dconf"
+    echo "'/x/ghostty-quake'" > "$tmp/dconf/command"
+    echo "['/other/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-ghostty/']" > "$tmp/dconf/custom-keybindings"
+    cat > "$tmp/bin/dconf" <<EOF
+#!/bin/sh
+case "\$1" in
+    read) cat "$tmp/dconf/\${2##*/}" ;;
+    write) echo "\$3" > "$tmp/dconf/\${2##*/}" ;;
+    reset) rm "$tmp/dconf/command" ;;
+esac
+EOF
+    chmod +x "$tmp/bin/dconf"; export PATH="$tmp/bin:$PATH"
+}
 migrate_old_links() {
     as_work false
     old="$tmp/old/dotfiles"; mkdir -p "$old"/{.config/{claude,nvim,tealdear,agent,zed},.ssh,zshrc.d} "$HOME"/{.config/tealdeer,.config/zed,.claude,.ssh,.kiro/settings}
-    touch "$old/.zshrc" "$old/.ssh/config" "$old/.config/agent/mcp.json"; echo '{}' > "$old/.config/claude/settings.json"; echo '{}' > "$old/.config/zed/settings.json"
+    touch "$old/.zshrc" "$old/.ssh/config" "$old/.config/agent/mcp.json"; echo '{"model":"mine","includeCoAuthoredBy":false}' > "$old/.config/claude/settings.json"; printf '{\n  // mine\n  "theme": "One Dark",\n}\n' > "$old/.config/zed/settings.json"
+    mkdir -p "$old"/.config/{vscode,ghostty} "$old/.local/bin" "$HOME/$code" "$HOME/.config/ghostty" "$HOME/.local/bin" "$tmp/bin"
+    echo '{"window.zoomLevel":2}' > "$old/.config/vscode/settings.json"; ln -s "$old/.config/vscode/settings.json" "$HOME/$code/settings.json"
+    ln -s "$old/.config/ghostty/config" "$HOME/.config/ghostty/config"; ln -s "$old/.local/bin/ghostty-quake" "$HOME/.local/bin/ghostty-quake"
+    fake_dconf
     printf '[core]\n\tpager = delta\n[include]\n\tpath = ~/.gitconfig.local\n[credential]\n\thelper = "!f() { node /tmp/vscode-remote-containers-1.js; }; f"\n[credential "https://github.com"]\n\thelper = \n\thelper = !/usr/bin/gh auth git-credential\n' > "$old/.gitconfig"
     sum="$(cksum < "$old/.gitconfig")"
     printf '[user]\n\tname = T\n\temail = t@home.invalid\n\tsigningkey = ABCD\n' > "$HOME/.gitconfig.local"
@@ -104,7 +123,12 @@ migrate_old_links() {
     echo '{"big":9007199254740993,"ratio":0.1,"oauthAccount":{"x":"<&>"},"mcpServers":{"mine":{"command":"y"}}}' > "$HOME/.claude.json"
     "$repo/install.sh" --yes; common
     is "$(cksum < "$old/.gitconfig")" "$sum" "old repo file"
-    for f in .fzf.zsh zshrc.d .config/nvim .kiro/settings/mcp.json; do hasnt "$f"; done
+    is "$(json .claude/settings.json '.model + (.includeCoAuthoredBy | tostring)')" minenull "Claude settings saved through the link"
+    is "$(json .config/zed/settings.json '.theme + .agent.dock')" "One Darkright" "Zed settings saved through the link"
+    is "$(json "$code/settings.json" '."window.zoomLevel"')" 2 "VS Code settings saved through the link"
+    is "$(cat "$tmp/dconf/custom-keybindings")" "['/other/']" "GNOME shortcuts"
+    [ ! -e "$tmp/dconf/command" ] || fail "Ghostty shortcut is still there"
+    for f in .fzf.zsh zshrc.d .config/nvim .kiro/settings/mcp.json .config/ghostty/config .local/bin/ghostty-quake; do hasnt "$f"; done
     is "$(git config --global user.email) $(git config --global gpg.format) $(git config --global commit.gpgsign)" "t@home.invalid openpgp true" "migrated Git identity"
     is "$(git config --global --get-all credential.https://github.com.helper | tail -1)" "!/usr/bin/gh auth git-credential" "gh login helper"
     is "$(git config --global --get-all credential.helper || true)" "" "stale VS Code helper"
