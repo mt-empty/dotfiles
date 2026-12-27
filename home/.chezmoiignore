@@ -1,3 +1,11 @@
+{{- /* A link here belongs to someone else's setup, such as an employer's dotfiles. chezmoi would replace it. */ -}}
+{{- range list ".gitconfig" ".ssh" ".ssh/config" ".claude" ".copilot" ".pi" ".pi/agent" ".agents" ".agents/skills" ".config/git" ".config/gh" ".config/gh/config.yml" ".config/zed" ".config/tmux" ".config/Code" ".config/Code/User" "Library/Application Support/Code" "Library/Application Support/Code/User" }}
+{{- $stat := lstat (joinPath $.chezmoi.homeDir .) }}
+{{- if and $stat (eq $stat.type "symlink") }}
+{{ . }}
+{{ . }}/**
+{{- end }}
+{{- end }}
 {{- $mac := eq .chezmoi.os "darwin" }}
 {{- if .container }}
 # Containers get the shell, Git and agents. Editor settings come from the host.

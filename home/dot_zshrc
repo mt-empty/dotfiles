@@ -27,7 +27,7 @@ for p in zsh-autosuggestions zsh-syntax-highlighting; do
   [[ -d "$ZSH/custom/plugins/$p" ]] && plugins+=($p)
 done
 unset p
-[[ -d "$ZSH" ]] && source "$ZSH/oh-my-zsh.sh"
+[[ -f "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
 
 if (( $+commands[fzf] )); then
   export FZF_DEFAULT_OPTS='--height 40% --reverse --border'

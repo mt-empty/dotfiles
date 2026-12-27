@@ -8,7 +8,7 @@
 {{- $desktop := false -}}
 {{- if $container -}}
 {{- /* A container can't ask, so it counts as personal only if the host's Git config says so. */ -}}
-{{-   $marker := output "sh" "-c" "git config -f /etc/host-gitconfig --get dotfiles.personal 2>/dev/null || git config --global --get dotfiles.personal 2>/dev/null || true" | trim -}}
+{{-   $marker := output "sh" "-c" "git config -f \"${DOTFILES_HOST_GITCONFIG:-/etc/host-gitconfig}\" --get dotfiles.personal 2>/dev/null || git config --global --get dotfiles.personal 2>/dev/null || true" | trim -}}
 {{-   $personal = eq $marker "true" -}}
 {{- else -}}
 {{-   $personal = promptBoolOnce . "work" "Is this a work machine" (eq .chezmoi.os "darwin") | not -}}

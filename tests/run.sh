@@ -1,13 +1,13 @@
 #!/bin/bash
 # Installs the dotfiles into throwaway home folders and checks the result. Needs chezmoi, git, zsh and jq.
 # Usage: tests/run.sh [scenario...]
-# shellcheck disable=SC2329,SC2088,SC2086 # functions run by name; tildes are messages; one-word variables
+# shellcheck disable=SC2329,SC2088,SC2086,SC2012 # functions run by name; tildes are messages; one-word variables; known file names
 set -euo pipefail
 repo="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 tmp="$(cd -P -- "$(mktemp -d)" && pwd -P)"
 trap 'rm -rf "$tmp"' EXIT
 unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME ZDOTDIR ZSH ZSH_CUSTOM HISTFILE CLAUDE_CONFIG_DIR REMOTE_CONTAINERS CODESPACES
-export DOTFILES_SKIP_PACKAGES=1
+export DOTFILES_SKIP_PACKAGES=1 DOTFILES_HOST_GITCONFIG="$tmp/no-host-gitconfig" # not the real one, when run in a container
 mac=no; [ "$(uname)" != Darwin ] || mac=yes
 if [ $mac = yes ]; then code="Library/Application Support/Code/User"; else code=.config/Code/User; fi
 
@@ -31,6 +31,7 @@ common() {
 }
 twice() { before="$(snapshot)"; "$@" >/dev/null; after="$(snapshot)"; [ "$before" = "$after" ] || { diff <(echo "$before") <(echo "$after") || true; fail "a second run changed files"; }; }
 as_work() { mkdir -p "$HOME/.config/chezmoi"; printf '[data]\n    work = %s\n' "$1" > "$HOME/.config/chezmoi/chezmoi.toml"; }
+mode() { is "$(ls -ld "$HOME/$1" | cut -c2-10)" "$2" "permissions of ~/$1"; }
 new_home() { export HOME="$tmp/$1"; mkdir "$HOME"; }
 
 personal_host() {
@@ -64,9 +65,16 @@ work_host() {
     echo 'export CORP=1' > "$HOME/.zshrc"
     echo '{"permissions":{"defaultMode":"plan"},"env":{"CORP":"1"}}' > "$HOME/.claude/settings.json"
     printf '{\n  // corp proxy\n  "http.proxy": "http://proxy.corp.invalid",\n}\n' > "$HOME/$code/settings.json"
+    mkdir -p "$HOME/.config/zed"
+    echo '{"terminal":{"shell":{"with_arguments":{"program":"/bin/zsh","args":["-l"]}}}}' > "$HOME/.config/zed/settings.json"
+    chmod 600 "$HOME/.gitconfig" "$HOME/.claude/settings.json" "$HOME/$code/settings.json"; chmod 700 "$HOME/.claude" "$HOME/.config"
+    [ $mac = no ] || chmod 700 "$HOME/Library"
     sums="$(cksum "$HOME/.gitconfig" "$HOME/.ssh/config")"
     "$repo/install.sh" --yes; common
     is "$(cksum "$HOME/.gitconfig" "$HOME/.ssh/config")" "$sums" "work Git and SSH settings"
+    for f in .gitconfig .claude/settings.json "$code/settings.json"; do mode "$f" rw-------; done
+    mode .claude rwx------; mode .config rwx------; [ $mac = no ] || mode Library rwx------
+    is "$(json .config/zed/settings.json '.terminal.shell | tojson')" '{"program":"zsh"}' "Zed shell"
     is "$(json .claude/settings.json '.permissions.defaultMode + .env.CORP')" plan1 "work Claude settings"
     is "$(json "$code/settings.json" '."http.proxy"')" http://proxy.corp.invalid "work VS Code proxy"
     is "$(json "$code/settings.json" '."chat.tools.urls.autoApprove"')" null "URL approvals"
@@ -75,9 +83,32 @@ work_host() {
     is "$(json .config/zed/settings.json .language_models)" null "Zed local model"
     twice "$repo/install.sh" --yes
 }
+# Someone else's dotfiles, linked by file under the same name, by another name, and by folder
+links_to_another_repo() {
+    as_work true
+    corp="$tmp/corp"; mkdir -p "$corp"/{.ssh,git,claude} "$HOME/.ssh"
+    git init -q "$corp"; git -C "$corp" remote add origin https://git.corp.invalid/me/dotfiles.git
+    printf '[user]\n\tname = Worker\n\temail = w@corp.invalid\n' > "$corp/.gitconfig"; echo 'Host bastion' > "$corp/.ssh/config"; echo '{}' > "$corp/claude/settings.json"
+    ln -s "$corp/.gitconfig" "$HOME/.gitconfig"; ln -s "$corp/.ssh/config" "$HOME/.ssh/config"; ln -s "$corp/claude" "$HOME/.claude"
+    before="$(cd "$corp" && find . -name .git -prune -o -type f -exec cksum {} +)"
+    "$repo/install.sh" --yes
+    for f in .gitconfig .ssh/config .claude; do [ -L "$HOME/$f" ] || fail "the link ~/$f was replaced"; done
+    is "$(cd "$corp" && find . -name .git -prune -o -type f -exec cksum {} +)" "$before" "the other repo"
+    is "$(cd / && git config --get user.email) $(cd / && git config --get pull.rebase)" "w@corp.invalid true" "Git settings"
+}
+personal_then_work() {
+    as_work false; "$repo/install.sh" --yes >/dev/null
+    is "$(json .claude/settings.json .permissions.defaultMode)" auto "Claude auto mode"
+    as_work true; "$repo/install.sh" --yes
+    is "$(json .claude/settings.json .permissions.defaultMode)" null "Claude auto mode after the switch"
+    is "$(git config --global dotfiles.personal || true)" "" "personal marker after the switch"
+}
 container() {
+    echo 'export FROM_IMAGE=1' > "$HOME/.zshrc"
     printf '[user]\n\tname = T\n\temail = t@home.invalid\n\tsigningkey = %s\n[gpg]\n\tformat = ssh\n[commit]\n\tgpgsign = true\n[dotfiles]\n\tpersonal = true\n' "$1" > "$HOME/.gitconfig"
+    export DOTFILES_CONTAINER=1
     "$repo/install_devcontainer.sh"; common
+    grep -q FROM_IMAGE "$HOME"/.local/state/dotfiles-backup/*/.zshrc || fail "the image's .zshrc was not backed up"
     is "$(git config --global commit.gpgsign)" "$2" "container signing"
     is "$(json .claude/settings.json .permissions.defaultMode)" auto "Claude auto mode"
     is "$(json .pi/agent/models.json .providers.local.baseUrl)" http://host.docker.internal:8099/v1 "pi local model"
@@ -87,13 +118,14 @@ container() {
 personal_container() { container 'key::ssh-ed25519 AAAATEST' true; }
 container_with_key_path() { container '~/.ssh/not-here.pub' false; }
 unknown_container() {
+    export DOTFILES_CONTAINER=1
     "$repo/install_devcontainer.sh"; common
     is "$(json .claude/settings.json .permissions.defaultMode)" null "auto mode without a personal marker"
     hasnt .pi
 }
 # Stands in for GNOME's settings, holding one other shortcut next to the Ghostty one
 fake_dconf() {
-    mkdir -p "$tmp/dconf"
+    mkdir -p "$tmp/dconf" "$tmp/bin"
     echo "'/x/ghostty-quake'" > "$tmp/dconf/command"
     echo "['/other/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom-ghostty/']" > "$tmp/dconf/custom-keybindings"
     cat > "$tmp/bin/dconf" <<EOF
@@ -104,40 +136,65 @@ case "\$1" in
     reset) rm "$tmp/dconf/command" ;;
 esac
 EOF
-    chmod +x "$tmp/bin/dconf"; export PATH="$tmp/bin:$PATH"
+    chmod +x "$tmp/bin/dconf"; export PATH="$tmp/bin:$PATH" DBUS_SESSION_BUS_ADDRESS=fake
+}
+# A checkout of the old version, with this machine linked to it
+old_install() {
+    old="$tmp/$1-old/dotfiles"; mkdir -p "$old"/{.config/{claude,nvim,agent,zed,vscode,ghostty,gh},.ssh,zshrc.d,.local/bin} "$HOME"/{.config/{tealdeer,zed,ghostty,gh},.claude,.ssh,.kiro/settings,.local/bin,"$code"}
+    touch "$old"/{.zshrc,.config/agent/mcp.json,.config/ghostty/config,.local/bin/ghostty-quake}
+    printf 'Host *\n    ServerAliveInterval 60\n' > "$old/.ssh/config"; echo 'editor: nvim' > "$old/.config/gh/config.yml"
+    echo '{"permissions":{"defaultMode":"auto"}}' > "$old/.config/claude/settings.json"; echo '{}' | tee "$old/.config/zed/settings.json" > "$old/.config/vscode/settings.json"
+    printf '[core]\n\tpager = delta\n[include]\n\tpath = ~/.gitconfig.local\n' > "$old/.gitconfig"
+    git init -q "$old"; git -C "$old" remote add origin https://github.com/mt-empty/dotfiles.git
+    git -C "$old" add -A; git -C "$old" -c user.name=T -c user.email=t@home.invalid -c commit.gpgsign=false commit -qm old
+    for f in .zshrc .gitconfig .ssh/config zshrc.d .config/nvim .config/zed/settings.json .config/gh/config.yml .fzf.zsh .config/tealdeer/config.toml .config/ghostty/config .local/bin/ghostty-quake; do ln -s "$old/$f" "$HOME/$f"; done
+    ln -s "$old/.config/claude/settings.json" "$HOME/.claude/settings.json"; ln -s "$old/.config/agent/mcp.json" "$HOME/.kiro/settings/mcp.json"
+    ln -s "$old/.config/vscode/settings.json" "$HOME/$code/settings.json"
 }
 migrate_old_links() {
-    as_work false
-    old="$tmp/old/dotfiles"; mkdir -p "$old"/{.config/{claude,nvim,tealdear,agent,zed},.ssh,zshrc.d} "$HOME"/{.config/tealdeer,.config/zed,.claude,.ssh,.kiro/settings}
-    touch "$old/.zshrc" "$old/.ssh/config" "$old/.config/agent/mcp.json"; echo '{"model":"mine","includeCoAuthoredBy":false}' > "$old/.config/claude/settings.json"; printf '{\n  // mine\n  "theme": "One Dark",\n}\n' > "$old/.config/zed/settings.json"
-    mkdir -p "$old"/.config/{vscode,ghostty} "$old/.local/bin" "$HOME/$code" "$HOME/.config/ghostty" "$HOME/.local/bin" "$tmp/bin"
-    echo '{"window.zoomLevel":2}' > "$old/.config/vscode/settings.json"; ln -s "$old/.config/vscode/settings.json" "$HOME/$code/settings.json"
-    ln -s "$old/.config/ghostty/config" "$HOME/.config/ghostty/config"; ln -s "$old/.local/bin/ghostty-quake" "$HOME/.local/bin/ghostty-quake"
-    fake_dconf
-    printf '[core]\n\tpager = delta\n[include]\n\tpath = ~/.gitconfig.local\n[credential]\n\thelper = "!f() { node /tmp/vscode-remote-containers-1.js; }; f"\n[credential "https://github.com"]\n\thelper = \n\thelper = !/usr/bin/gh auth git-credential\n' > "$old/.gitconfig"
+    as_work false; old_install migrate; fake_dconf
+    # What people and apps then saved through the links
+    printf '[credential]\n\thelper = "!f() { node /tmp/vscode-remote-containers-1.js; }; f"\n[credential "https://github.com"]\n\thelper = \n\thelper = !/usr/bin/gh auth git-credential\n[url "https://mirror.invalid/"]\n\tinsteadOf = up:\n[safe]\n\tdirectory\n' >> "$old/.gitconfig"
+    printf 'Host mine\n    Port 2222\n' >> "$old/.ssh/config"
+    echo '{"model":"mine","includeCoAuthoredBy":false,"permissions":{"defaultMode":"auto"}}' > "$old/.config/claude/settings.json"
+    printf '{\n  // mine\n  "theme": "One Dark",\n}\n' > "$old/.config/zed/settings.json"
+    echo '{"window.zoomLevel":2}' > "$old/.config/vscode/settings.json"
     sum="$(cksum < "$old/.gitconfig")"
     printf '[user]\n\tname = T\n\temail = t@home.invalid\n\tsigningkey = ABCD\n' > "$HOME/.gitconfig.local"
-    for f in .zshrc .gitconfig .ssh/config zshrc.d .config/nvim .config/zed/settings.json; do ln -s "$old/$f" "$HOME/$f"; done
-    ln -s "$old/.fzf.zsh" "$HOME/.fzf.zsh"; ln -s "$old/.config/tealdeer/config.toml" "$HOME/.config/tealdeer/config.toml"
-    ln -s "$old/.config/claude/settings.json" "$HOME/.claude/settings.json"; ln -s "$old/.config/agent/mcp.json" "$HOME/.kiro/settings/mcp.json"
     echo '{"big":9007199254740993,"ratio":0.1,"oauthAccount":{"x":"<&>"},"mcpServers":{"mine":{"command":"y"}}}' > "$HOME/.claude.json"
     "$repo/install.sh" --yes; common
     is "$(cksum < "$old/.gitconfig")" "$sum" "old repo file"
-    is "$(json .claude/settings.json '.model + (.includeCoAuthoredBy | tostring)')" minenull "Claude settings saved through the link"
+    is "$(json .claude/settings.json '.model + .permissions.defaultMode + (.includeCoAuthoredBy | tostring)')" mineautonull "Claude settings saved through the link"
     is "$(json .config/zed/settings.json '.theme + .agent.dock')" "One Darkright" "Zed settings saved through the link"
     is "$(json "$code/settings.json" '."window.zoomLevel"')" 2 "VS Code settings saved through the link"
+    grep -q 'Port 2222' "$HOME/.ssh/config" || fail "SSH host added through the link was lost"
+    is "$(head -1 "$HOME/.config/gh/config.yml")" "git_protocol: ssh" "unchanged gh settings"
     is "$(cat "$tmp/dconf/custom-keybindings")" "['/other/']" "GNOME shortcuts"
     [ ! -e "$tmp/dconf/command" ] || fail "Ghostty shortcut is still there"
     for f in .fzf.zsh zshrc.d .config/nvim .kiro/settings/mcp.json .config/ghostty/config .local/bin/ghostty-quake; do hasnt "$f"; done
     is "$(git config --global user.email) $(git config --global gpg.format) $(git config --global commit.gpgsign)" "t@home.invalid openpgp true" "migrated Git identity"
     is "$(git config --global --get-all credential.https://github.com.helper | tail -1)" "!/usr/bin/gh auth git-credential" "gh login helper"
     is "$(git config --global --get-all credential.helper || true)" "" "stale VS Code helper"
+    is "$(git config --global url.https://mirror.invalid/.insteadOf) $(git config --global core.pager || true)" "up: " "only settings added through the link"
     grep -q '"big": *9007199254740993' "$HOME/.claude.json" || fail "large number changed"
     is "$(json .claude.json '.oauthAccount.x + .mcpServers.mine.command + .mcpServers["chrome-devtools"].command')" "<&>ynpx" "Claude state"
     twice "$repo/install.sh" --yes
 }
+migrate_to_work() {
+    as_work true; old_install towork
+    "$repo/install.sh" --yes
+    is "$(json .claude/settings.json .permissions.defaultMode)" null "auto mode from the old version"
+}
+# The old checkout was updated in place, so the files behind the links are gone
+migrate_updated_in_place() {
+    as_work false; old_install inplace
+    rm "$old/.gitconfig" "$old/.config/zed/settings.json"
+    before="$(snapshot)"
+    if "$repo/install.sh" --yes; then fail "installed although settings would be lost"; fi
+    is "$(snapshot)" "$before" "home folder after refusing"
+}
 
-all=(personal_host work_host personal_container container_with_key_path unknown_container migrate_old_links)
+all=(personal_host work_host personal_container container_with_key_path unknown_container links_to_another_repo personal_then_work migrate_old_links migrate_to_work migrate_updated_in_place)
 [ $# -gt 0 ] || set -- "${all[@]}"
 pids=()
 for s in "$@"; do (new_home "$s"; "$s") > "$tmp/$s.log" 2>&1 & pids+=($!); done

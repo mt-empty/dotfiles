@@ -5,7 +5,7 @@
   "vim_mode": false,
   "ui_font_size": 16,
   "buffer_font_size": 15,
-  "terminal": { "shell": { "program": "zsh" }, "font_size": 14 },
+  "terminal": { "font_size": 14 },
   "agent": { "dock": "right" },
   "git_panel": { "tree_view": true, "dock": "left" }
 }

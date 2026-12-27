@@ -11,7 +11,7 @@ git clone https://github.com/mt-empty/dotfiles.git ~/dotfiles
 ~/dotfiles/install.sh
 ```
 
-It asks whether this is a work machine and whether to install desktop apps, shows every change, and asks before making any. A Mac defaults to work, without desktop apps. Files it replaces are saved in `~/.local/state/dotfiles-backup`. Existing `~/.gitconfig` and `~/.ssh/config` files are never replaced.
+It asks whether this is a work machine and whether to install desktop apps, shows the file changes, and asks before making any. A Mac defaults to work, without desktop apps. Files it replaces are saved in `~/.local/state/dotfiles-backup`. Existing `~/.gitconfig` and `~/.ssh/config` files are never replaced.
 
 Settings of your own in `~/.zshrc` get replaced, so move them to `~/.zshrc.local`, which is never touched.
 
@@ -19,13 +19,16 @@ Settings of your own in `~/.zshrc` get replaced, so move them to `~/.zshrc.local
 
 | File | What happens |
 |---|---|
-| `~/.gitconfig`, `~/.ssh/config`, `gh` settings | Kept as they are |
-| VS Code, Zed and Claude Code settings, MCP servers | Merged: your other settings stay, but ours win where both set the same thing |
+| `~/.gitconfig`, `~/.ssh/config`, `gh` settings | Kept as they are, including links to another dotfiles repo |
+| VS Code, Zed and Claude Code settings, MCP servers | Merged: your other settings stay, but ours win where both set the same thing. Comments and key order are lost |
 | Shell, Vim, tmux, bat and other tool settings, editor shortcuts | Replaced, after a backup |
-
-Links made by the old installer are turned into real files, keeping changes the apps saved through them.
+| `~/.claude/CLAUDE.md` and the same file for Copilot and pi | Replaced, after a backup. Put rules for one machine in `~/.claude/rules/` |
 
 On a work machine, pi, the local model and Claude Code's auto mode are not set up.
+
+### Upgrading from the old symlinked version
+
+Install from a **new** clone, and leave the old folder as it is until you're done. Your apps saved their settings into it, and the installer copies them out.
 
 ### Firefox (optional)
 

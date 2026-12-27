@@ -22,7 +22,7 @@ jobs:
           - os: ubuntu-latest
             scenarios: ""
           - os: macos-latest
-            scenarios: personal_host work_host migrate_old_links
+            scenarios: personal_host work_host links_to_another_repo personal_then_work migrate_old_links migrate_to_work migrate_updated_in_place
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -35,7 +35,7 @@ jobs:
           sh -c "$(curl -fsSL https://get.chezmoi.io)" -- -b "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - if: runner.os == 'Linux'
-        run: shellcheck install*.sh tests/run.sh home/.chezmoiscripts/*.sh
+        run: shellcheck *.sh tests/run.sh home/.chezmoiscripts/*.sh
       - run: zsh -n home/dot_zshrc && for f in home/dot_config/zsh/*.zsh; do zsh -n "$f"; done
       - run: tests/run.sh $SCENARIOS
         env:

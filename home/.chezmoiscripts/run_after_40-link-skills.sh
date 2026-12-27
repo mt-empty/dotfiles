@@ -4,6 +4,7 @@
 set -euo pipefail
 shopt -s nullglob
 dest="$HOME/.claude/skills"
+[ ! -L "$HOME/.claude" ] || exit 0
 mkdir -p "$dest"
 for link in "$dest"/*; do
     if [ -L "$link" ] && [ ! -e "$link" ] && [[ "$(readlink "$link")" == "$HOME/.agents/skills/"* ]]; then rm "$link"; fi

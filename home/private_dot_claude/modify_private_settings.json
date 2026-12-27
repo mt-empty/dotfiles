@@ -14,5 +14,10 @@
 {{- $_ := set $s "prefersReducedMotion" true -}}
 {{- $_ := set $s "attribution" (dict "commit" "" "pr" "") -}}
 {{- $_ := unset $s "includeCoAuthoredBy" -}}
-{{- if .personal }}{{ $s = $s | setValueAtPath "permissions.defaultMode" "auto" }}{{ end -}}
+{{- if .personal -}}
+{{-   $s = $s | setValueAtPath "permissions.defaultMode" "auto" -}}
+{{- else if and (not .container) (eq (dig "permissions" "defaultMode" "" $s) "auto") -}}
+{{- /* Still marked personal means the answer just changed to work, so the auto mode is ours to remove. */ -}}
+{{-   if eq (output "sh" "-c" "git config --global --get dotfiles.personal || true" | trim) "true" }}{{ $s = deleteValueAtPath "permissions.defaultMode" $s }}{{ end -}}
+{{- end -}}
 {{ $s | toPrettyJson -}}
