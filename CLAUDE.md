@@ -32,7 +32,7 @@ zsh -n .zshrc zshrc.d/ubuntu.zsh zshrc.d/macos.zsh zshrc.d/aliases.zsh zshrc.d/f
 
 **App configs under `.config/`** — each tool has a subdirectory (e.g. `.config/ghostty/`, `.config/lazygit/`). `install.sh` creates the target `mkdir -p` and symlinks the file. To add a new tool, add a `lnk` call in both `install.sh` and `install_devcontainer.sh` if it's container-relevant.
 
-**Agent config** — `.config/agent/mcp.json` is the canonical MCP server list, symlinked to `~/.claude.json` and `~/.kiro/settings/mcp.json`. Skills live project-locally in `.claude/skills/`.
+**Agent config** — `.config/agent/mcp.json` is the canonical MCP server list. Symlinked directly to `~/.kiro/settings/mcp.json` (which genuinely is just an MCP server list). *Not* symlinked to `~/.claude.json` — that path holds Claude Code's full runtime state (oauth session, machine/user IDs, per-project history), not just MCP config, so both install scripts instead `jq`-merge `mcp.json`'s `mcpServers` key into whatever's already at `~/.claude.json`. Skills live project-locally in `.claude/skills/`.
 
 **VS Code** — `.config/vscode/settings.json` → `~/.config/Code/User/settings.json`; `.config/vscode/mcp.json` provides MCP server config for VS Code Copilot.
 

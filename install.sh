@@ -45,8 +45,25 @@ lnk "$DOTFILES_DIR/.config/ghostty/config" "$HOME/.config/ghostty/config"
 mkdir -p "$HOME/.claude"
 lnk "$DOTFILES_DIR/.config/claude/settings.json" "$HOME/.claude/settings.json"
 
-# MCP config (shared across tools)
-lnk "$DOTFILES_DIR/.config/agent/mcp.json" "$HOME/.claude.json"
+# MCP config (shared across tools). ~/.claude.json holds Claude Code's full
+# runtime state (oauth session, machine/user IDs, per-project history), not
+# just MCP servers — it must stay a private, ever-changing file, never a
+# symlink into this tracked repo (that's exactly how a past commit ended up
+# with live account state baked in). Merge just the mcpServers key in
+# instead, preserving anything Claude Code itself has already written.
+# ~/.kiro/settings/mcp.json genuinely is just an MCP server list, so it's
+# still safe to symlink directly.
+if ! command -v jq &>/dev/null; then
+    echo ">>> Installing jq..."
+    if command -v sudo &>/dev/null; then
+        sudo apt-get update -y && sudo apt-get install -y jq
+    else
+        apt-get update -y && apt-get install -y jq
+    fi
+fi
+[ -f "$HOME/.claude.json" ] || echo '{}' > "$HOME/.claude.json"
+jq -s '.[0] * .[1]' "$HOME/.claude.json" "$DOTFILES_DIR/.config/agent/mcp.json" > "$HOME/.claude.json.tmp"
+mv "$HOME/.claude.json.tmp" "$HOME/.claude.json"
 mkdir -p "$HOME/.kiro/settings"
 lnk "$DOTFILES_DIR/.config/agent/mcp.json" "$HOME/.kiro/settings/mcp.json"
 

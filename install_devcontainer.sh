@@ -68,8 +68,23 @@ lnkd "$DOTFILES_DIR/.config/nvim" "$HOME/.config/nvim"
 mkdir -p "$HOME/.claude"
 lnk "$DOTFILES_DIR/.config/claude/settings.json" "$HOME/.claude/settings.json"
 
-# MCP config
-lnk "$DOTFILES_DIR/.config/agent/mcp.json" "$HOME/.claude.json"
+# MCP config: ~/.claude.json holds Claude Code's full runtime state (oauth
+# session, machine/user IDs, per-project history), not just MCP servers — it
+# must stay a private, ever-changing file, never a symlink into this tracked
+# repo (that's exactly how a past commit ended up with live account state
+# baked in). Merge just the mcpServers key in instead of symlinking the
+# whole file, preserving anything Claude Code itself has already written.
+if ! command -v jq &>/dev/null; then
+    echo ">>> Installing jq..."
+    if command -v sudo &>/dev/null; then
+        sudo apt-get update -y && sudo apt-get install -y jq
+    else
+        apt-get update -y && apt-get install -y jq
+    fi
+fi
+[ -f "$HOME/.claude.json" ] || echo '{}' > "$HOME/.claude.json"
+jq -s '.[0] * .[1]' "$HOME/.claude.json" "$DOTFILES_DIR/.config/agent/mcp.json" > "$HOME/.claude.json.tmp"
+mv "$HOME/.claude.json.tmp" "$HOME/.claude.json"
 
 # VS Code user settings (makes dotfiles.repository + dotfiles.installCommand active on the host)
 mkdir -p "$HOME/.config/Code/User"
