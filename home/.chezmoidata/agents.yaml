@@ -1,0 +1,9 @@
+# MCP servers for every agent on hosts. Containers get theirs from each project's .mcp.json.
+mcpServers:
+  chrome-devtools:
+    command: npx
+    args: ["-y", "chrome-devtools-mcp@latest"]
+
+localModel:
+  name: local
+  port: 8099

@@ -23,8 +23,11 @@ elif [[ "$OSTYPE" == linux* ]]; then
     FIREFOX_PROFILES="$HOME/snap/firefox/common/.mozilla/firefox"
   elif [[ -d "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox" ]]; then
     FIREFOX_PROFILES="$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox"
-  else
+  elif [[ -d "$HOME/.mozilla/firefox" ]]; then
     FIREFOX_PROFILES="$HOME/.mozilla/firefox"
+  else
+    # New profiles since Firefox 147
+    FIREFOX_PROFILES="${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox"
   fi
 else
   echo "Unsupported OS: $OSTYPE"

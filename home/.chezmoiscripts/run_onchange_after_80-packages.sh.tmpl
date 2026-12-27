@@ -1,0 +1,25 @@
+{{ if not (or .container (env "DOTFILES_SKIP_PACKAGES")) -}}
+#!/bin/bash
+# Installs the tools listed in .chezmoidata/packages.yaml. Runs again when that list changes.
+set -euo pipefail
+{{ if eq .chezmoi.os "darwin" -}}
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+command -v brew >/dev/null || { echo "WARNING: Homebrew is missing, so no packages were installed. See https://brew.sh"; exit 1; }
+brew bundle --file=/dev/stdin <<'BREWFILE'
+{{ range .packages.darwin.brews }}brew "{{ . }}"
+{{ end }}{{ range .packages.darwin.casks }}cask "{{ . }}"
+{{ end }}{{ if .personal }}{{ range .packages.darwin.personalBrews }}brew "{{ . }}"
+{{ end }}{{ end -}}
+BREWFILE
+{{ else -}}
+export PATH="$HOME/.local/bin:$PATH"
+if command -v apt-get >/dev/null; then
+    sudo apt-get update
+    sudo apt-get install -y {{ .packages.linux.apt | join " " }}
+else
+    echo "WARNING: no apt here. Install these yourself: {{ .packages.linux.apt | join " " }}"
+fi
+command -v mise >/dev/null || curl -fsSL https://mise.run | sh
+mise use --global --yes{{ range .packages.linux.mise }} {{ . }}@latest{{ end }}{{ if .personal }}{{ range .packages.linux.personalMise }} {{ . }}@latest{{ end }}{{ end }}
+{{ end -}}
+{{ end -}}

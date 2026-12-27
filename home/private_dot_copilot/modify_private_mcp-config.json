@@ -1,0 +1,5 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $s := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- range $name, $server := .mcpServers }}
+{{- $s = $s | setValueAtPath (list "mcpServers" $name) (merge (dict "type" "local" "tools" (list "*")) $server) }}{{ end -}}
+{{ $s | toPrettyJson -}}

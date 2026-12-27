@@ -1,0 +1,46 @@
+#!/bin/bash
+# Sets up this machine's own ~/.gitconfig.
+set -euo pipefail
+{{ if .container -}}
+host="${DOTFILES_HOST_GITCONFIG:-/etc/host-gitconfig}"
+mine="$HOME/.gitconfig"
+get() { git config -f "$1" --get "$2" 2>/dev/null || true; }
+
+# The dotfiles dev container feature mounts the host's ~/.gitconfig here.
+if [ -f "$host" ]; then
+    for key in user.name user.email user.signingkey gpg.format commit.gpgsign; do
+        value="$(get "$host" "$key")"
+        if [ -n "$value" ] && [ -z "$(get "$mine" "$key")" ]; then git config -f "$mine" "$key" "$value"; fi
+    done
+fi
+
+# A host key given as a file path doesn't exist in here, and Git would refuse to commit.
+if [ "$(get "$mine" commit.gpgsign)" = true ]; then
+    key="$(get "$mine" user.signingkey)"
+    usable=yes
+    if [ "$(get "$mine" gpg.format)" = ssh ]; then
+        command -v ssh-keygen >/dev/null || usable=no
+        case "$key" in
+            key::* | ssh-*) ;;
+            *) [ -f "${key/#\~/$HOME}" ] || usable=no ;;
+        esac
+    else
+        command -v gpg >/dev/null || usable=no
+    fi
+    if [ $usable = no ]; then
+        git config -f "$mine" commit.gpgsign false
+        echo "WARNING: commits won't be signed here. Install OpenSSH or GPG in the image, or see Signing in the dotfiles readme."
+    fi
+fi
+{{ else -}}
+# Containers read this marker to tell a personal machine from a work one.
+want={{ .personal }}
+now="$(git config -f "$HOME/.gitconfig" --get dotfiles.personal || true)"
+if [ -L "$HOME/.gitconfig" ]; then
+    [ "${now:-false}" = $want ] || echo "WARNING: ~/.gitconfig is a link, so it was left alone. Set dotfiles.personal to $want in it yourself."
+elif [ $want = true ]; then
+    [ "$now" = true ] || git config -f "$HOME/.gitconfig" dotfiles.personal true
+elif [ -n "$now" ]; then
+    git config -f "$HOME/.gitconfig" --unset-all dotfiles.personal
+fi
+{{ end -}}

@@ -1,0 +1,1 @@
+http://{{ if .container }}host.docker.internal{{ else }}127.0.0.1{{ end }}:{{ .localModel.port }}

@@ -1,0 +1,13 @@
+{{ if .container -}}
+#!/bin/bash
+# The shell and editor these dotfiles configure. Many base images lack them.
+set -euo pipefail
+missing=()
+for tool in zsh vim; do command -v "$tool" >/dev/null || missing+=("$tool"); done
+[ ${#missing[@]} -gt 0 ] || exit 0
+command -v apt-get >/dev/null || { echo "WARNING: install ${missing[*]} yourself, this image has no apt"; exit 0; }
+sudo=""; [ "$(id -u)" = 0 ] || sudo=sudo
+export DEBIAN_FRONTEND=noninteractive
+{ $sudo apt-get update -qq && $sudo apt-get install -y -qq --no-install-recommends "${missing[@]}"; } \
+    || echo "WARNING: could not install ${missing[*]}"
+{{ end -}}

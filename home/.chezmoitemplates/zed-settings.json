@@ -1,0 +1,11 @@
+{
+  "tab_size": 2,
+  "format_on_save": "on",
+  "autosave": "on_focus_change",
+  "vim_mode": false,
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "terminal": { "font_size": 14 },
+  "agent": { "dock": "right" },
+  "git_panel": { "tree_view": true, "dock": "left" }
+}

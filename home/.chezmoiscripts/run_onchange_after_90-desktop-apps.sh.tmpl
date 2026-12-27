@@ -1,0 +1,51 @@
+{{ if and (get . "desktopApps") (not (or .container (env "DOTFILES_SKIP_PACKAGES"))) -}}
+#!/bin/bash
+# Installs desktop apps that are missing. Fails at the end if any did, so the next apply tries again.
+set -uo pipefail
+bad=0
+warn() { echo "WARNING: could not install $1"; bad=1; }
+{{ if eq .chezmoi.os "darwin" -}}
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+{{ range $cask, $app := .packages.darwin.desktop -}}
+[ -d "/Applications/{{ $app }}.app" ] || brew install --cask {{ $cask }} || warn "{{ $app }}"
+{{ end -}}
+{{ else -}}
+export PATH="$HOME/.local/bin:$PATH"
+missing() { ! command -v "$1" >/dev/null; }
+command -v apt-get >/dev/null || { echo "WARNING: no apt here. Install Docker, Firefox, VS Code and Zed yourself."; exit 0; }
+
+if missing docker; then
+    sudo apt-get install -y docker.io || warn "Docker"
+    # Debian and Ubuntu name the Compose package differently
+    sudo apt-get install -y docker-buildx || warn "Docker Buildx"
+    sudo apt-get install -y docker-compose-v2 || sudo apt-get install -y docker-compose || warn "Docker Compose"
+    echo "To use Docker without sudo, run 'sudo usermod -aG docker $(id -un)' and log in again. It gives your user root access."
+fi
+
+if missing firefox && missing firefox-esr; then
+    sudo apt-get install -y firefox || sudo apt-get install -y firefox-esr || warn "Firefox"
+fi
+
+vscode() (
+    set -e
+    key="$(mktemp)"
+    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor > "$key"
+    sudo install -D -m 644 "$key" /usr/share/keyrings/microsoft.gpg
+    rm "$key"
+    printf 'Types: deb\nURIs: https://packages.microsoft.com/repos/code\nSuites: stable\nComponents: main\nArchitectures: %s\nSigned-By: /usr/share/keyrings/microsoft.gpg\n' "$(dpkg --print-architecture)" \
+        | sudo tee /etc/apt/sources.list.d/vscode.sources >/dev/null
+    sudo apt-get update
+    sudo apt-get install -y code
+)
+if missing code; then
+    vscode
+    # shellcheck disable=SC2181 # `vscode ||` would turn off its set -e
+    [ $? -eq 0 ] || warn "VS Code"
+fi
+
+if missing zed && missing zeditor; then
+    { installer="$(curl -fsSL https://zed.dev/install.sh)" && sh -c "$installer"; } || warn "Zed"
+fi
+{{ end -}}
+exit $bad
+{{ end -}}

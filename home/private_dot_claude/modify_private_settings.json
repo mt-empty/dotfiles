@@ -1,0 +1,23 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $s := .chezmoi.stdin | default "{}" | fromJson -}}
+{{- /* Defaults: only fill gaps, so choices made inside Claude Code survive. */ -}}
+{{- $defaults := dict
+      "$schema" "https://json.schemastore.org/claude-code-settings.json"
+      "theme" "dark"
+      "effortLevel" "low"
+      "modelSettings" (dict
+        "claude-opus-5-6" (dict "effortLevel" "high")
+        "claude-haiku-5-5" (dict "effortLevel" "high")) -}}
+{{- range $k, $v := $defaults }}{{ if not (hasKey $s $k) }}{{ $_ := set $s $k $v }}{{ end }}{{ end -}}
+{{- /* Managed: always set. */ -}}
+{{- $_ := set $s "cleanupPeriodDays" 90 -}}
+{{- $_ := set $s "prefersReducedMotion" true -}}
+{{- $_ := set $s "attribution" (dict "commit" "" "pr" "") -}}
+{{- $_ := unset $s "includeCoAuthoredBy" -}}
+{{- if .personal -}}
+{{-   $s = $s | setValueAtPath "permissions.defaultMode" "auto" -}}
+{{- else if and (not .container) (eq (dig "permissions" "defaultMode" "" $s) "auto") -}}
+{{- /* Still marked personal means the answer just changed to work, so the auto mode is ours to remove. */ -}}
+{{-   if eq (output "sh" "-c" "git config --global --get dotfiles.personal || true" | trim) "true" }}{{ $s = deleteValueAtPath "permissions.defaultMode" $s }}{{ end -}}
+{{- end -}}
+{{ $s | toPrettyJson -}}

@@ -1,0 +1,32 @@
+# Managed by chezmoi. Shared by every machine, and public: name, email and signing
+# belong in ~/.gitconfig, which Git reads after this file.
+[color]
+	ui = auto
+[core]
+	editor = vim
+	autocrlf = input
+[init]
+	defaultBranch = main
+[push]
+	autoSetupRemote = true
+[pull]
+	rebase = true
+[merge]
+	conflictstyle = zdiff3
+[rerere]
+	enabled = true
+[help]
+	autocorrect = prompt
+[alias]
+	st = status
+	co = checkout
+	br = branch
+	cm = commit
+	lg = log --oneline --graph --decorate --all
+	undo = reset HEAD~1 --mixed
+	sw = switch
+	rs = restore
+	swish = !sh -c 'git fetch $1 $2 && git switch $2' -
+	wip = commit -am "wip"
+	aliases = config --get-regexp alias
+	dft = -c diff.external=difft diff

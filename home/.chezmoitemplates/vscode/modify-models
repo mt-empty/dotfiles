@@ -1,0 +1,9 @@
+{{- /* With a url and no model list, VS Code asks the server which models it has. */ -}}
+{{- $s := .chezmoi.stdin | default "[]" | fromJsonc -}}
+{{- $found := false -}}
+{{- range $s }}{{ if eq (.name | default "") $.localModel.name }}{{ $found = true }}{{ end }}{{ end -}}
+{{- if not $found -}}
+{{-   $s = append $s (dict "name" .localModel.name "vendor" "customendpoint" "apiType" "chat-completions"
+        "url" (printf "%s/v1" (includeTemplate "local-model-url" . | trim))) -}}
+{{- end -}}
+{{ $s | toPrettyJson "    " -}}
